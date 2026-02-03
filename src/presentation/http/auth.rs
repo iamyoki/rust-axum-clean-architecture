@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
-use axum::{Json, Router, extract::State, http::StatusCode, routing::post};
+use axum::{Router, extract::State, http::StatusCode, routing::post};
 use serde::Deserialize;
 
 use crate::{
-    application::auth::user_signup::UserSignUpUseCase, errors::AppResult,
+    application::auth::user_signup::UserSignUpUseCase,
+    error::{AppJson, AppResult},
     presentation::http::app_state::AppState,
 };
 
@@ -22,7 +23,7 @@ impl AuthController {
 
     async fn signup(
         State(signup_usecase): State<Arc<UserSignUpUseCase>>,
-        Json(payload): Json<SignUpDto>,
+        AppJson(payload): AppJson<SignUpDto>,
     ) -> AppResult<StatusCode> {
         signup_usecase
             .execute(&payload.username, &payload.password)

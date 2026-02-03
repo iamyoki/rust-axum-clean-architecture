@@ -6,7 +6,7 @@ use tracing::{info, instrument};
 use crate::{
     application::ports::hashing::Hashing,
     domain::user::{User, UserRepository},
-    errors::{AppResult, Errors},
+    error::{AppError, AppResult},
 };
 
 pub struct UserSignUpUseCase {
@@ -27,7 +27,7 @@ impl UserSignUpUseCase {
         // check if user exists
         let existing_user = self.user_repository.find_by_username(username).await?;
         if existing_user.is_some() {
-            return Err(Errors::Conflict("User already exists"));
+            return Err(AppError::Conflict("User already exists"));
         }
 
         // hashing password
@@ -36,7 +36,7 @@ impl UserSignUpUseCase {
         let password = password.to_string();
         let password_hash = spawn_blocking(move || hashing.hash_password(&password))
             .await
-            .map_err(|e| Errors::Internal {
+            .map_err(|e| AppError::Internal {
                 message: "Thread pool failure",
                 reason: e.to_string(),
             })??;

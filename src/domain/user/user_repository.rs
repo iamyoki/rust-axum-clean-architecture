@@ -1,4 +1,4 @@
-use crate::{domain::user::User, errors::AppResult};
+use crate::{domain::user::User, error::AppResult};
 use async_trait::async_trait;
 use uuid::Uuid;
 

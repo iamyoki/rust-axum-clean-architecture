@@ -1,4 +1,4 @@
-use crate::errors::AppResult;
+use crate::error::AppResult;
 
 pub trait Hashing: Send + Sync {
     fn hash_password(&self, password: &str) -> AppResult<String>;

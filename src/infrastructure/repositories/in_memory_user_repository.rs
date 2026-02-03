@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use crate::{
     domain::user::{User, UserRepository},
-    errors::{AppResult, Errors},
+    error::{AppError, AppResult},
 };
 
 #[derive(Debug, Default)]
@@ -25,14 +25,14 @@ impl InMemoryUserRepository {
     // }
 
     fn read_db(&self) -> AppResult<std::sync::RwLockReadGuard<'_, HashMap<Uuid, User>>> {
-        self.db.read().map_err(|e| Errors::Internal {
+        self.db.read().map_err(|e| AppError::Internal {
             message: "Database lock poisoned",
             reason: e.to_string(),
         })
     }
 
     fn write_db(&self) -> AppResult<std::sync::RwLockWriteGuard<'_, HashMap<Uuid, User>>> {
-        self.db.write().map_err(|e| Errors::Internal {
+        self.db.write().map_err(|e| AppError::Internal {
             message: "Database lock poisoned",
             reason: e.to_string(),
         })
