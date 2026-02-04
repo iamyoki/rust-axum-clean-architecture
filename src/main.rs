@@ -1,9 +1,9 @@
 use std::{fs::OpenOptions, sync::Arc};
 
 use rust_clean_architecture_26_2_1::{
-    application::auth::user_signup::UserSignUpUseCase,
+    application::auth::{signin::UserSignInUseCase, signup::SignUpUseCase},
     infrastructure::{
-        hashing::scrypt_hashing::ScryptHashing,
+        hashing::scrypt_hashing::ScryptHashing, jwt::jwt_impl::JwtImpl,
         repositories::in_memory_user_repository::InMemoryUserRepository,
     },
     local_timer::LocalTimer,
@@ -53,11 +53,18 @@ async fn main() {
     // DI
     let user_repository = Arc::new(InMemoryUserRepository::default());
     let hashing = Arc::new(ScryptHashing);
+    let jwt = Arc::new(JwtImpl::new());
 
-    let user_signup_usecase = Arc::new(UserSignUpUseCase::new(user_repository, hashing));
+    let signup_usecase = Arc::new(SignUpUseCase::new(user_repository.clone(), hashing.clone()));
+    let signin_usecase = Arc::new(UserSignInUseCase::new(
+        user_repository.clone(),
+        jwt.clone(),
+        hashing.clone(),
+    ));
 
     let state = AppState {
-        user_signup_usecase,
+        signup_usecase,
+        signin_usecase,
     };
 
     // Server

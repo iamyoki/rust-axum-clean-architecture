@@ -9,12 +9,12 @@ use crate::{
     error::{AppError, AppResult},
 };
 
-pub struct UserSignUpUseCase {
+pub struct SignUpUseCase {
     user_repository: Arc<dyn UserRepository>,
     hashing: Arc<dyn Hashing>,
 }
 
-impl UserSignUpUseCase {
+impl SignUpUseCase {
     pub fn new(user_repository: Arc<dyn UserRepository>, hashing: Arc<dyn Hashing>) -> Self {
         Self {
             user_repository,

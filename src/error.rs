@@ -17,8 +17,8 @@ pub enum AppError {
     #[error("BadRequest: {0}")]
     BadRequest(&'static str),
 
-    #[error("Unauthorized")]
-    Unauthorized,
+    #[error("{0}")]
+    Unauthorized(&'static str),
 
     #[error("{0}")]
     Forbidden(&'static str),
@@ -49,7 +49,7 @@ impl IntoResponse for AppError {
 
         let status = match self {
             AppError::BadRequest(_) => StatusCode::BAD_REQUEST,
-            AppError::Unauthorized => StatusCode::UNAUTHORIZED,
+            AppError::Unauthorized(_) => StatusCode::UNAUTHORIZED,
             AppError::Forbidden(_) => StatusCode::FORBIDDEN,
             AppError::NotFound(_) => StatusCode::NOT_FOUND,
             AppError::RequestTimeout => StatusCode::REQUEST_TIMEOUT,

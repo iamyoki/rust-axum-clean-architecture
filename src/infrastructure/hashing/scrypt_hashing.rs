@@ -33,6 +33,6 @@ impl Hashing for ScryptHashing {
 
         Scrypt
             .verify_password(password.as_bytes(), &parsed_hash)
-            .map_err(|_| AppError::Unauthorized)
+            .map_err(|_| AppError::Unauthorized("Wrong password"))
     }
 }
