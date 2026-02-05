@@ -10,6 +10,7 @@ axum-test = "18.7.0"
 bon = "3.8.2"
 chrono = { version = "0.4.43", features = ["serde"] }
 derive-new = "0.7.0"
+dotenvy = "0.15.7"
 jsonwebtoken = { version = "10.3.0", features = ["aws_lc_rs"] }
 scrypt = "0.11.0"
 serde = { version = "1.0.228", features = ["derive"] }

@@ -1,14 +1,15 @@
-use std::{fs::OpenOptions, sync::Arc};
+use std::{env, fs::OpenOptions, sync::Arc};
 
 use rust_clean_architecture_26_2_1::{
     application::auth::{signin::UserSignInUseCase, signup::SignUpUseCase},
     infrastructure::{
         hashing::scrypt_hashing::ScryptHashing, jwt::jwt_impl::JwtImpl,
-        repositories::in_memory_user_repository::InMemoryUserRepository,
+        repositories::sqlite_user_repository::SqliteUserRepository,
     },
     local_timer::LocalTimer,
     presentation::http::{app::app, app_state::AppState},
 };
+use sqlx::sqlite::SqlitePoolOptions;
 use tracing::debug;
 use tracing_subscriber::{
     EnvFilter,
@@ -19,6 +20,9 @@ use tracing_subscriber::{
 
 #[tokio::main]
 async fn main() {
+    // load .env
+    dotenvy::dotenv().ok();
+
     // Tracing subscriber setup
     let console_layer = fmt::Layer::default()
         .pretty()
@@ -51,7 +55,22 @@ async fn main() {
         .init();
 
     // DI
-    let user_repository = Arc::new(InMemoryUserRepository::default());
+    // let user_repository = Arc::new(InMemoryUserRepository::default());
+
+    let database_url = env::var("DATABASE_URL").expect("DATABASE_URL must be set in .env file");
+    let pool = SqlitePoolOptions::new()
+        .max_connections(5)
+        // .acquire_timeout()
+        .connect(&database_url)
+        .await
+        .expect("Failed to connect to SQLite");
+
+    sqlx::migrate!("./migrations")
+        .run(&pool)
+        .await
+        .expect("Failed to run database migrations");
+
+    let user_repository = Arc::new(SqliteUserRepository::new(pool));
     let hashing = Arc::new(ScryptHashing);
     let jwt = Arc::new(JwtImpl::new());
 

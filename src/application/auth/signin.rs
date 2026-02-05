@@ -12,7 +12,7 @@ use crate::{
         hashing::Hashing,
         jwt::{Claims, Jwt},
     },
-    domain::user::UserRepository,
+    domain::ports::user_repository::UserRepository,
     error::{AppError, AppResult},
 };
 

@@ -1729,6 +1729,7 @@ dependencies = [
  "bon",
  "chrono",
  "derive-new",
+ "dotenvy",
  "jsonwebtoken",
  "scrypt",
  "serde",

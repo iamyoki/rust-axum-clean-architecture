@@ -5,7 +5,7 @@ use tracing::{info, instrument};
 
 use crate::{
     application::ports::hashing::Hashing,
-    domain::user::{User, UserRepository},
+    domain::{ports::user_repository::UserRepository, user::User},
     error::{AppError, AppResult},
 };
 

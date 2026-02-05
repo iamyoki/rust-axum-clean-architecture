@@ -7,7 +7,7 @@ use async_trait::async_trait;
 use uuid::Uuid;
 
 use crate::{
-    domain::user::{User, UserRepository},
+    domain::{ports::user_repository::UserRepository, user::User},
     error::{AppError, AppResult},
 };
 

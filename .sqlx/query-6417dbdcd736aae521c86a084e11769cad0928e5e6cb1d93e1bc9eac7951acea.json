@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "\n            INSERT INTO users (id, username, password_hash, created_at)\n            VALUES (?, ?, ?, ?)\n            ON CONFLICT(id) DO UPDATE SET\n                username = excluded.username,\n                password_hash = excluded.password_hash\n            ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 4
+    },
+    "nullable": []
+  },
+  "hash": "6417dbdcd736aae521c86a084e11769cad0928e5e6cb1d93e1bc9eac7951acea"
+}
