@@ -2,20 +2,25 @@ use std::sync::Arc;
 
 use axum::{Json, Router, extract::State, http::StatusCode, routing::post};
 use serde::{Deserialize, Serialize};
+use validator::Validate;
 
 use crate::{
     application::auth::{signin::UserSignInUseCase, signup::SignUpUseCase},
-    error::{AppJson, AppResult},
+    error::AppResult,
+    extractors::Valid,
     presentation::http::app_state::AppState,
 };
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Validate)]
 struct SignUpDto {
+    #[validate(length(min = 3, max = 20, message = "Must be within 3-20 characters"))]
     username: String,
+
+    #[validate(length(min = 8))]
     password: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Validate)]
 struct SignInDto {
     username: String,
     password: String,
@@ -36,7 +41,7 @@ impl AuthController {
 
     async fn signup(
         State(signup_usecase): State<Arc<SignUpUseCase>>,
-        AppJson(payload): AppJson<SignUpDto>,
+        Valid(payload): Valid<Json<SignUpDto>>,
     ) -> AppResult<StatusCode> {
         signup_usecase
             .execute(&payload.username, &payload.password)
@@ -47,7 +52,7 @@ impl AuthController {
 
     async fn signin(
         State(signin_usecase): State<Arc<UserSignInUseCase>>,
-        AppJson(payload): AppJson<SignInDto>,
+        Valid(payload): Valid<Json<SignInDto>>,
     ) -> AppResult<Json<SignInResponseDto>> {
         let res = signin_usecase
             .execute(&payload.username, &payload.password)

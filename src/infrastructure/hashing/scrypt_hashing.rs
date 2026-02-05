@@ -11,14 +11,13 @@ pub struct ScryptHashing;
 impl Hashing for ScryptHashing {
     fn hash_password(&self, password: &str) -> crate::error::AppResult<String> {
         let salt = SaltString::generate(&mut OsRng);
-        let password_hash = Scrypt
+        Scrypt
             .hash_password(password.as_bytes(), &salt)
             .map(|hash| hash.to_string())
             .map_err(|e| AppError::Internal {
                 message: "Scrypt hashing failed",
                 reason: e.to_string(),
-            });
-        password_hash
+            })
     }
 
     fn verify_password(

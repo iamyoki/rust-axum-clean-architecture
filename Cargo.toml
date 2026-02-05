@@ -10,10 +10,12 @@ axum-test = "18.7.0"
 bon = "3.8.2"
 chrono = { version = "0.4.43", features = ["serde"] }
 derive-new = "0.7.0"
-jsonwebtoken = "10.3.0"
+jsonwebtoken = { version = "10.3.0", features = ["aws_lc_rs"] }
 scrypt = "0.11.0"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"
+sqlx = { version = "0.8.6", features = ["runtime-tokio", "sqlite", "uuid", "chrono", "macros"] }
+strum = { version = "0.27.2", features = ["derive"] }
 thiserror = "2.0.18"
 tokio = { version = "1.49.0", features = ["full"] }
 tower = { version = "0.5.3", features = ["timeout", "util"] }
@@ -21,4 +23,4 @@ tower-http = { version = "0.6.8", features = ["fs", "trace", "request-id", "cors
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.22", features = ["env-filter", "json", "fmt", "local-time"] }
 uuid = { version = "1.20.0", features = ["serde", "v4"] }
-validator = "0.20.0"
+validator = { version = "0.20.0", features = ["derive"] }

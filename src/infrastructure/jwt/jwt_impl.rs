@@ -1,4 +1,5 @@
 use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, decode, encode};
+use tracing::{error, warn};
 
 use crate::{
     application::ports::jwt::{Claims, Jwt},
@@ -13,13 +14,28 @@ pub struct JwtImpl {
 impl JwtImpl {
     pub fn new() -> Self {
         let secret = std::env::var("JWT_SECRET")
-            .expect("env JWT_SECRET must be set")
+            .or_else(|_e| {
+                if cfg!(debug_assertions) {
+                    warn!("env `JWT_SECRET` must be set in release mode, a fake secret `JWT_SECRET=fake_secret` has been set during debug mode");
+                    Ok("fake_secret".into())
+                }else {
+                    error!("env `JWT_SECRET` must be set in release mode");
+                    Err(())
+                }
+            })
+            .unwrap()
             .into_bytes();
 
         Self {
             encoding_key: EncodingKey::from_secret(&secret),
             decoding_key: DecodingKey::from_secret(&secret),
         }
+    }
+}
+
+impl Default for JwtImpl {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
