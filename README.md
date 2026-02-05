@@ -26,7 +26,32 @@ The project is organized into the following main modules:
 -   `src/presentation`: Handles the external interfaces, primarily HTTP routes and request/response serialization.
     -   `http`: Defines Axum routes and handlers.
 
-## Getting Started
+## Getting Started (Recommended)
+
+This project is a template. You can use `cargo-generate` to create a new repository from it.
+
+1.  **Install `cargo-generate`**:
+    ```bash
+    cargo install cargo-generate
+    ```
+
+2.  **Generate a new project**:
+    ```bash
+    cargo generate --git https://github.com/your-username/rust-axum-clean-architecture.git
+    ```
+    Follow the prompts to set your new project's name.
+
+3.  **Run Migrations and Start**:
+    ```bash
+    cd <your-new-project-name>
+    # Set up your database URL, e.g., export DATABASE_URL=sqlite://sqlite.db
+    sqlx migrate run
+    cargo run
+    ```
+
+## Manual Setup
+
+Alternatively, you can clone the repository directly.
 
 ### Prerequisites
 
@@ -47,20 +72,174 @@ The project is organized into the following main modules:
     ```bash
     sqlx migrate run
     ```
-    This will create a `sqlite.db` file in the project root with the necessary tables.
 
 3.  **Run the application**:
     ```bash
     cargo run
     ```
 
-    The server will start on `http://127.0.0.1:3000` (or configured port).
+## Development Guide
 
-## API Endpoints (Examples)
+This section provides key examples to help you extend this project.
 
--   `POST /signup`: Register a new user.
--   `POST /signin`: Authenticate a user and get a JWT token.
--   Other endpoints based on application logic.
+### 1. Adding a Route
+
+Define routes in `src/presentation/http/app.rs` and organize handler logic into modules.
+
+**Example (`src/presentation/http/app.rs`):**
+
+```rust
+// ...
+use super::auth;
+
+pub fn create_router() -> Router {
+    Router::new()
+        // Register authentication routes
+        .nest("/auth", auth::auth_routes())
+        // ...
+}
+```
+
+**Example (`src/presentation/http/auth.rs`):**
+
+```rust
+// ...
+use super::super::super::application::auth::signup;
+
+pub fn auth_routes() -> Router {
+    Router::new().route("/signup", post(signup::handler))
+}
+```
+
+### 2. Parameter Extraction and Validation
+
+This project includes a custom `Valid` extractor in `src/extractors.rs` that automatically validates any DTO that implements `validator::Validate`.
+
+**Example DTO (`src/application/auth/signup.rs`):**
+
+```rust
+use serde::Deserialize;
+use validator::Validate;
+
+#[derive(Debug, Deserialize, Validate)]
+pub struct Request {
+    #[validate(length(min = 1, message = "Username cannot be empty"))]
+    pub username: String,
+    #[validate(email(message = "Invalid email format"))]
+    pub email: String,
+    #[validate(length(min = 8, message = "Password must be at least 8 characters"))]
+    pub password: String,
+}
+```
+
+**Handler using `Valid<Json<YourDto>>`:**
+
+```rust
+// src/application/auth/signup.rs
+use axum::{Json, ...};
+use crate::{
+    extractors::Valid,
+    error::AppError,
+    // ...
+};
+
+pub async fn handler(
+    // ...
+    Valid(Json(request)): Valid<Json<Request>>,
+) -> Result<impl IntoResponse, AppError> {
+    // If validation passes, 'request' is a valid `Request` DTO.
+    // ... process the request
+    Ok(StatusCode::CREATED)
+}
+```
+
+If validation fails, the `Valid` extractor automatically returns a `400 Bad Request` with validation details.
+
+### 3. Custom Error Handling
+
+The `AppError` enum (in `src/error.rs`) centralizes error handling. Implement `IntoResponse` to map your application errors to HTTP responses.
+
+**Example (`src/error.rs`):**
+
+```rust
+// ...
+use axum::response::{IntoResponse, Response};
+use thiserror::Error;
+use validator::ValidationErrors;
+
+#[derive(Debug, Error)]
+pub enum AppError {
+    #[error("Validation error: {0}")]
+    ValidationError(#[from] ValidationErrors),
+
+    #[error("Unauthorized")]
+    Unauthorized,
+
+    #[error("Internal server error")]
+    InternalServerError,
+    // ... other error types
+}
+
+impl IntoResponse for AppError {
+    fn into_response(self) -> Response {
+        let (status, error_message) = match &self {
+            AppError::ValidationError(errors) => (StatusCode::BAD_REQUEST, errors.to_string()),
+            AppError::Unauthorized => (StatusCode::UNAUTHORIZED, "Unauthorized".to_string()),
+            // ... other mappings
+            _ => (StatusCode::INTERNAL_SERVER_ERROR, "An internal error occurred".to_string()),
+        };
+
+        // ... create and return JSON response
+    }
+}
+```
+
+### 4. Custom Extractors
+
+Encapsulate request extraction logic to keep handlers clean. A common use case is authenticating a user from a JWT.
+
+**Example: `AuthUser` Extractor**
+
+You can create an extractor that verifies a JWT from the `Authorization` header and provides a `User` object to your handler.
+
+```rust
+// src/extractors.rs or a dedicated auth module
+use async_trait::async_trait;
+use axum::extract::FromRequestParts;
+// ...
+
+pub struct AuthUser(pub User); // Assuming `User` is your domain model
+
+#[async_trait]
+impl<S> FromRequestParts<S> for AuthUser
+where
+    S: Send + Sync,
+{
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        // 1. Extract token from `Authorization: Bearer <token>` header.
+        // 2. Decode and validate the JWT.
+        // 3. Fetch the user from the database using the user ID from the token.
+        // 4. Return `Ok(AuthUser(user))`.
+        // If any step fails, return an appropriate `AppError` variant.
+        // ...
+    }
+}
+```
+
+**Using it in a Handler:**
+
+```rust
+use crate::extractors::AuthUser;
+
+pub async fn protected_route(
+    AuthUser(user): AuthUser, // Use the extractor
+) -> Result<impl IntoResponse, AppError> {
+    // You now have an authenticated `user` object.
+    Ok(Json(/* ... */))
+}
+```
 
 ## Contributing
 
