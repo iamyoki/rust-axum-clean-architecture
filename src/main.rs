@@ -84,6 +84,7 @@ async fn main() {
     let state = AppState {
         signup_usecase,
         signin_usecase,
+        jwt,
     };
 
     // Server

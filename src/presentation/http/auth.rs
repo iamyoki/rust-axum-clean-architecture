@@ -7,8 +7,7 @@ use validator::Validate;
 use crate::{
     application::auth::{signin::UserSignInUseCase, signup::SignUpUseCase},
     error::AppResult,
-    extractors::Valid,
-    presentation::http::app_state::AppState,
+    presentation::http::{app_state::AppState, extractors::Valid},
 };
 
 #[derive(Deserialize, Validate)]

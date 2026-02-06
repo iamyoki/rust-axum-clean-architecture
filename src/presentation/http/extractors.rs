@@ -1,9 +1,18 @@
 use std::ops::Deref;
 
-use axum::extract::{FromRequest, FromRequestParts, Request};
+use axum::{
+    RequestPartsExt,
+    extract::{FromRequest, FromRequestParts, Request},
+};
+use axum_extra::{
+    TypedHeader,
+    headers::{Authorization, authorization::Bearer},
+};
 use validator::Validate;
 
-use crate::error::AppError;
+use crate::{
+    application::ports::jwt::Claims, error::AppError, presentation::http::app_state::AppState,
+};
 
 // validator
 pub struct Valid<T>(pub T);
@@ -51,6 +60,31 @@ where
     }
 }
 
+// claims
+impl<S> FromRequestParts<S> for Claims
+where
+    S: AsRef<AppState> + Send + Sync,
+{
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut axum::http::request::Parts,
+        state: &S,
+    ) -> Result<Self, Self::Rejection> {
+        let TypedHeader(Authorization(bearer)) = parts
+            .extract::<TypedHeader<Authorization<Bearer>>>()
+            .await
+            .map_err(|_| AppError::Unauthorized("Invalid token"))?;
+
+        let app_state = state.as_ref();
+        let jwt = &app_state.jwt;
+
+        let token = bearer.token();
+        let claims = jwt.verify_token(token)?;
+        Ok(claims)
+    }
+}
+
 /*
  *  no need anymore, use Valid<axum::Json<YourDto>> instead
  */
@@ -59,17 +93,6 @@ where
 // pub struct AppJson<T>(pub T);
 
 // impl<T> Deref for AppJson<T> {
-//     type Target = T;
-//     fn deref(&self) -> &Self::Target {
-//         &self.0
-//     }
-// }
-
-// #[derive(FromRequest)]
-// #[from_request(via(axum::extract::Query), rejection(AppError))]
-// pub struct AppQuery<T>(pub T);
-
-// impl<T> Deref for AppQuery<T> {
 //     type Target = T;
 //     fn deref(&self) -> &Self::Target {
 //         &self.0
