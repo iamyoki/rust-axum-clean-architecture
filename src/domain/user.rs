@@ -1,12 +1,15 @@
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+// entity
 #[derive(Debug, Clone)]
 pub struct User {
     pub id: Uuid,
     pub username: String,
     pub password_hash: String,
     pub created_at: DateTime<Utc>,
+    pub role: UserRole,
 }
 
 impl User {
@@ -16,6 +19,38 @@ impl User {
             username: username.as_ref().into(),
             password_hash: password_hash.as_ref().into(),
             created_at: Utc::now(),
+            role: UserRole::User,
+        }
+    }
+
+    pub fn can_access(&self, required_role: UserRole) -> bool {
+        self.role.can_access(required_role)
+    }
+}
+
+// value objects
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum UserRole {
+    SuperAdmin = 255,
+    Admin = 100,
+    User = 10,
+}
+
+impl UserRole {
+    pub fn can_access(&self, required_role: UserRole) -> bool {
+        self >= &required_role
+    }
+}
+
+impl TryFrom<u8> for UserRole {
+    type Error = &'static str;
+
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        match value {
+            255 => Ok(Self::SuperAdmin),
+            100 => Ok(Self::Admin),
+            10 => Ok(Self::User),
+            _ => Err("Unknown role value"),
         }
     }
 }

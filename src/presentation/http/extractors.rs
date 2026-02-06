@@ -11,7 +11,8 @@ use axum_extra::{
 use validator::Validate;
 
 use crate::{
-    application::ports::jwt::Claims, error::AppError, presentation::http::app_state::AppState,
+    application::ports::jwt::Claims, domain::user::UserRole, error::AppError,
+    presentation::http::app_state::AppState,
 };
 
 // validator
@@ -61,29 +62,49 @@ where
 }
 
 // claims
-impl<S> FromRequestParts<S> for Claims
-where
-    S: AsRef<AppState> + Send + Sync,
-{
+impl FromRequestParts<AppState> for Claims {
     type Rejection = AppError;
 
     async fn from_request_parts(
         parts: &mut axum::http::request::Parts,
-        state: &S,
+        state: &AppState,
     ) -> Result<Self, Self::Rejection> {
         let TypedHeader(Authorization(bearer)) = parts
             .extract::<TypedHeader<Authorization<Bearer>>>()
             .await
-            .map_err(|_| AppError::Unauthorized("Invalid token"))?;
+            .map_err(|_| AppError::Unauthorized("Missing `Authorization` header"))?;
 
-        let app_state = state.as_ref();
-        let jwt = &app_state.jwt;
+        let jwt = &state.jwt;
 
         let token = bearer.token();
         let claims = jwt.verify_token(token)?;
         Ok(claims)
     }
 }
+
+// RoleGuard
+pub struct RoleGuard<const REQUIRED: u8>;
+
+impl<const REQUIRED: u8> FromRequestParts<AppState> for RoleGuard<REQUIRED> {
+    type Rejection = AppError;
+
+    async fn from_request_parts(
+        parts: &mut axum::http::request::Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let claims = Claims::from_request_parts(parts, state).await?;
+
+        if (claims.role as u8) < REQUIRED {
+            return Err(AppError::Forbidden("Permission denied"));
+        }
+
+        Ok(Self)
+    }
+}
+
+pub type RequiredSuperAdmin = RoleGuard<{ UserRole::SuperAdmin as u8 }>;
+pub type RequiredAdmin = RoleGuard<{ UserRole::Admin as u8 }>;
+pub type RequiredUser = RoleGuard<{ UserRole::User as u8 }>;
 
 /*
  *  no need anymore, use Valid<axum::Json<YourDto>> instead

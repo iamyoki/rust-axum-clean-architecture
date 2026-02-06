@@ -57,7 +57,11 @@ impl UserSignInUseCase {
             .expect("Exp time should be computed")
             .as_secs() as usize;
 
-        let claims = Claims { sub: user.id, exp };
+        let claims = Claims {
+            sub: user.id,
+            role: user.role,
+            exp,
+        };
         let token = self.jwt.generate_token(&claims)?;
 
         Ok(SignInResponse { token })

@@ -6,8 +6,12 @@ use validator::Validate;
 
 use crate::{
     application::auth::{signin::UserSignInUseCase, signup::SignUpUseCase},
+    domain::user::UserRole,
     error::AppResult,
-    presentation::http::{app_state::AppState, extractors::Valid},
+    presentation::http::{
+        app_state::AppState,
+        extractors::{RoleGuard, Valid},
+    },
 };
 
 #[derive(Deserialize, Validate)]
@@ -36,6 +40,7 @@ impl AuthController {
         Router::new()
             .route("/auth/sign-up", post(Self::signup))
             .route("/auth/sign-in", post(Self::signin))
+            .route("/auth/apikey", post(Self::create_apikey))
     }
 
     async fn signup(
@@ -60,5 +65,9 @@ impl AuthController {
         Ok(Json(SignInResponseDto {
             access_token: res.token,
         }))
+    }
+
+    async fn create_apikey(_: RoleGuard<{ UserRole::SuperAdmin as u8 }>) -> AppResult<()> {
+        todo!()
     }
 }
