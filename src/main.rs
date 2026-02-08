@@ -1,4 +1,4 @@
-use std::{env, fs::OpenOptions, sync::Arc};
+use std::{env, fs::OpenOptions, str::FromStr, sync::Arc};
 
 use rust_clean_architecture_26_2_1::{
     application::{
@@ -12,7 +12,7 @@ use rust_clean_architecture_26_2_1::{
     local_timer::LocalTimer,
     presentation::http::{app::app, app_state::AppState},
 };
-use sqlx::sqlite::SqlitePoolOptions;
+use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 use tracing::{debug, warn};
 use tracing_subscriber::{
     EnvFilter,
@@ -60,11 +60,19 @@ async fn main() {
     // DI
     // let user_repository = Arc::new(InMemoryUserRepository::default());
 
-    let database_url = env::var("DATABASE_URL").expect("DATABASE_URL must be set in .env file");
+    let database_url = env::var("DATABASE_URL").unwrap_or_else(|_| {
+        warn!("env `DATABASE_URL` not found, a default `sqlite:data.db` has been set");
+        "sqlite:data.db".into()
+    });
+
+    let connection_ops = SqliteConnectOptions::from_str(&database_url)
+        .expect("Invalid database URL")
+        .create_if_missing(true);
+
     let pool = SqlitePoolOptions::new()
         .max_connections(5)
         // .acquire_timeout()
-        .connect(&database_url)
+        .connect_with(connection_ops)
         .await
         .expect("Failed to connect to SQLite");
 
