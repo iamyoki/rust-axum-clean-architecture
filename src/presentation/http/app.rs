@@ -15,7 +15,7 @@ use tracing::{info_span, instrument};
 
 use crate::{
     error::AppError,
-    presentation::http::{app_state::AppState, auth::AuthController},
+    presentation::http::{app_state::AppState, routes::auth},
 };
 
 #[instrument]
@@ -87,5 +87,5 @@ pub async fn app(state: AppState) -> Router {
 }
 
 fn api_routes() -> Router<AppState> {
-    Router::new().merge(AuthController::routes())
+    Router::new().merge(auth::routes())
 }
