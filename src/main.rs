@@ -1,7 +1,10 @@
 use std::{env, fs::OpenOptions, sync::Arc};
 
 use rust_clean_architecture_26_2_1::{
-    application::auth::{signin::UserSignInUseCase, signup::SignUpUseCase},
+    application::{
+        auth::{signin::UserSignInUseCase, signup::SignUpUseCase},
+        user::init_super_admin::InitSuperAdminUseCase,
+    },
     infrastructure::{
         hashing::scrypt_hashing::ScryptHashing, jwt::jwt_impl::JwtImpl,
         repositories::sqlite_user_repository::SqliteUserRepository,
@@ -10,7 +13,7 @@ use rust_clean_architecture_26_2_1::{
     presentation::http::{app::app, app_state::AppState},
 };
 use sqlx::sqlite::SqlitePoolOptions;
-use tracing::debug;
+use tracing::{debug, warn};
 use tracing_subscriber::{
     EnvFilter,
     fmt::{self},
@@ -80,6 +83,14 @@ async fn main() {
         jwt.clone(),
         hashing.clone(),
     ));
+    let init_super_admin_usecase = Arc::new(InitSuperAdminUseCase::new(
+        user_repository.clone(),
+        hashing.clone(),
+    ));
+
+    if let Err(e) = init_super_admin_usecase.execute().await {
+        warn!("Failed to initialize super admin: {:?}", e);
+    }
 
     let state = AppState {
         signup_usecase,

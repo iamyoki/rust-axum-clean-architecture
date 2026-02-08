@@ -23,6 +23,20 @@ impl User {
         }
     }
 
+    pub fn create_with_role(
+        username: impl AsRef<str>,
+        password_hash: impl AsRef<str>,
+        role: UserRole,
+    ) -> Self {
+        Self {
+            id: Uuid::new_v4(),
+            username: username.as_ref().into(),
+            password_hash: password_hash.as_ref().into(),
+            created_at: Utc::now(),
+            role,
+        }
+    }
+
     pub fn can_access(&self, required_role: UserRole) -> bool {
         self.role.can_access(required_role)
     }
