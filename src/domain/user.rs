@@ -2,6 +2,8 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::error::{AppError, AppResult};
+
 // entity
 #[derive(Debug, Clone)]
 pub struct User {
@@ -39,6 +41,21 @@ impl User {
 
     pub fn can_access(&self, required_role: UserRole) -> bool {
         self.role.can_access(required_role)
+    }
+
+    pub fn change_another_user_role(
+        &self,
+        target_user: &mut User,
+        new_role: UserRole,
+    ) -> AppResult<()> {
+        if self.role > target_user.role {
+            target_user.role = new_role;
+        } else {
+            return Err(AppError::Forbidden(
+                "Insufficient permissions to modify another user's role",
+            ));
+        }
+        Ok(())
     }
 }
 
