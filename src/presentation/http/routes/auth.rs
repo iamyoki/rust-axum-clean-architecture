@@ -1,18 +1,22 @@
 use std::sync::Arc;
 
-use axum::{Json, Router, extract::State, http::StatusCode, routing::post};
+use axum::{
+    Json, Router,
+    extract::State,
+    http::StatusCode,
+    routing::{get, post},
+};
 use axum_extra::extract::{CookieJar, cookie::Cookie};
 use serde::{Deserialize, Serialize};
 use validator::Validate;
 
 use crate::{
-    application::auth::{signin::UserSignInUseCase, signup::SignUpUseCase},
-    domain::user::UserRole,
-    error::AppResult,
-    presentation::http::{
-        app_state::AppState,
-        extractors::{RoleGuard, Valid},
+    application::{
+        auth::{signin::UserSignInUseCase, signup::SignUpUseCase},
+        ports::jwt::Claims,
     },
+    error::AppResult,
+    presentation::http::{app_state::AppState, extractors::Valid},
 };
 
 #[derive(Deserialize, Validate)]
@@ -39,7 +43,8 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/auth/sign-up", post(signup))
         .route("/auth/sign-in", post(signin))
-        .route("/auth/apikey", post(create_apikey))
+        .route("/auth/sign-out", post(signout))
+        .route("/auth/claims", get(get_claims))
 }
 
 async fn signup(
@@ -79,6 +84,14 @@ async fn signin(
     ))
 }
 
-async fn create_apikey(_: RoleGuard<{ UserRole::SuperAdmin as u8 }>) -> AppResult<()> {
-    todo!()
+async fn signout(jar: CookieJar) -> AppResult<CookieJar> {
+    Ok(jar.remove(Cookie::from("access_token")))
 }
+
+async fn get_claims(claims: Claims) -> AppResult<Json<Claims>> {
+    Ok(Json(claims))
+}
+
+// async fn create_apikey(_: RoleGuard<{ UserRole::SuperAdmin as u8 }>) -> AppResult<()> {
+//     todo!()
+// }
