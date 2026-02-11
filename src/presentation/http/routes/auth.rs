@@ -12,7 +12,7 @@ use validator::Validate;
 
 use crate::{
     application::{
-        auth::{signin::UserSignInUseCase, signup::SignUpUseCase},
+        auth::{signin::SignInUseCase, signup::SignUpUseCase},
         ports::jwt::Claims,
     },
     error::AppResult,
@@ -59,7 +59,7 @@ async fn signup(
 }
 
 async fn signin(
-    State(signin_usecase): State<Arc<UserSignInUseCase>>,
+    State(signin_usecase): State<Arc<SignInUseCase>>,
     jar: CookieJar,
     Valid(payload): Valid<Json<SignInDto>>,
 ) -> AppResult<(CookieJar, Json<SignInResponseDto>)> {

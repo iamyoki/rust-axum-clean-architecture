@@ -21,13 +21,13 @@ pub struct SignInResponse {
 }
 
 #[derive(new)]
-pub struct UserSignInUseCase {
+pub struct SignInUseCase {
     user_repository: Arc<dyn UserRepository>,
     jwt: Arc<dyn Jwt>,
     hashing: Arc<dyn Hashing>,
 }
 
-impl UserSignInUseCase {
+impl SignInUseCase {
     #[instrument(name="UserSignInUseCase::execute" skip(self, password))]
     pub async fn execute(&self, username: &str, password: &str) -> AppResult<SignInResponse> {
         // check if user exists
