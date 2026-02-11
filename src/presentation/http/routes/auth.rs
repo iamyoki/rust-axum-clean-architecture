@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use axum::{Json, Router, extract::State, http::StatusCode, routing::post};
+use axum_extra::extract::{CookieJar, cookie::Cookie};
 use serde::{Deserialize, Serialize};
 use validator::Validate;
 
@@ -54,15 +55,28 @@ async fn signup(
 
 async fn signin(
     State(signin_usecase): State<Arc<UserSignInUseCase>>,
+    jar: CookieJar,
     Valid(payload): Valid<Json<SignInDto>>,
-) -> AppResult<Json<SignInResponseDto>> {
+) -> AppResult<(CookieJar, Json<SignInResponseDto>)> {
     let res = signin_usecase
         .execute(&payload.username, &payload.password)
         .await?;
 
-    Ok(Json(SignInResponseDto {
-        access_token: res.token,
-    }))
+    let token = res.token;
+
+    let cookie = Cookie::build(("access_token", token.clone()))
+        .path("/")
+        .http_only(true)
+        .same_site(axum_extra::extract::cookie::SameSite::Lax)
+        .secure(true)
+        .build();
+
+    Ok((
+        jar.add(cookie),
+        Json(SignInResponseDto {
+            access_token: token,
+        }),
+    ))
 }
 
 async fn create_apikey(_: RoleGuard<{ UserRole::SuperAdmin as u8 }>) -> AppResult<()> {

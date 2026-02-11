@@ -6,6 +6,7 @@ use axum::{
 };
 use axum_extra::{
     TypedHeader,
+    extract::CookieJar,
     headers::{Authorization, authorization::Bearer},
 };
 use validator::Validate;
@@ -69,15 +70,21 @@ impl FromRequestParts<AppState> for Claims {
         parts: &mut axum::http::request::Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        let TypedHeader(Authorization(bearer)) = parts
-            .extract::<TypedHeader<Authorization<Bearer>>>()
-            .await
-            .map_err(|_| AppError::Unauthorized("Missing `Authorization` header"))?;
-
+        // extract token from Authorization or Cookies
+        let token = if let Ok(TypedHeader(auth)) =
+            parts.extract::<TypedHeader<Authorization<Bearer>>>().await
+        {
+            Some(auth.token().to_string())
+        } else {
+            parts
+                .extract::<CookieJar>()
+                .await
+                .ok()
+                .and_then(|jar| jar.get("access_token").map(|c| c.value().to_string()))
+        };
+        let token = token.ok_or(AppError::Unauthorized("Missing token"))?;
         let jwt = &state.jwt;
-
-        let token = bearer.token();
-        let claims = jwt.verify_token(token)?;
+        let claims = jwt.verify_token(token.as_str())?;
         Ok(claims)
     }
 }
