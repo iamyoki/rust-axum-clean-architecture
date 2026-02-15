@@ -1,16 +1,12 @@
-use serde::{Deserialize, Serialize};
+use std::time::Duration;
+
 use uuid::Uuid;
 
-use crate::{domain::user::UserRole, error::AppResult};
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Claims {
-    pub sub: Uuid,
-    pub role: UserRole,
-    pub exp: usize,
-}
+use crate::{application::auth::active_user::ActiveUser, error::AppResult};
 
 pub trait Jwt: Send + Sync {
-    fn generate_token(&self, claims: &Claims) -> AppResult<String>;
-    fn verify_token(&self, token: &str) -> AppResult<Claims>;
+    fn generate_access_token(&self, active_user: ActiveUser, ttl: Duration) -> AppResult<String>;
+    fn verify_access_token(&self, token: String) -> AppResult<ActiveUser>;
+    fn generate_refresh_token(&self, sub: Uuid, ttl: Duration) -> AppResult<String>;
+    fn verify_refresh_token(&self, token: String) -> AppResult<Uuid>;
 }

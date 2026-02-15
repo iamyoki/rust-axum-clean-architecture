@@ -2,7 +2,7 @@ use std::{env, fs::OpenOptions, str::FromStr, sync::Arc};
 
 use rust_clean_architecture_26_2_1::{
     application::{
-        auth::{signin::SignInUseCase, signup::SignUpUseCase},
+        auth::{signin::SignInUseCase, signup::SignUpUseCase, token_service::TokenService},
         user::init_super_admin::InitSuperAdminUseCase,
     },
     infrastructure::{
@@ -85,11 +85,12 @@ async fn main() {
     let hashing = Arc::new(ScryptHashing);
     let jwt = Arc::new(JwtImpl::new());
 
+    let token_service = Arc::new(TokenService::new(jwt.clone()));
     let signup_usecase = Arc::new(SignUpUseCase::new(user_repository.clone(), hashing.clone()));
     let signin_usecase = Arc::new(SignInUseCase::new(
         user_repository.clone(),
-        jwt.clone(),
         hashing.clone(),
+        token_service.clone(),
     ));
     let init_super_admin_usecase = Arc::new(InitSuperAdminUseCase::new(
         user_repository.clone(),

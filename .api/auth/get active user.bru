@@ -1,0 +1,16 @@
+meta {
+  name: get active user
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/auth/active-user
+  body: none
+  auth: none
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

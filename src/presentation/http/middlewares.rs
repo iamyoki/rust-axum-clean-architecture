@@ -6,7 +6,8 @@ use axum::{
 };
 
 use crate::{
-    application::ports::jwt::Claims, error::AppResult, presentation::http::app_state::AppState,
+    application::auth::active_user::ActiveUser, error::AppResult,
+    presentation::http::app_state::AppState,
 };
 
 pub async fn protected(
@@ -14,11 +15,13 @@ pub async fn protected(
     mut request: Request,
     next: Next,
 ) -> AppResult<Response> {
-    // verify and extract claims
-    let claims = request.extract_parts_with_state::<Claims, _>(state).await?;
+    // verify and extract active_user
+    let active_user = request
+        .extract_parts_with_state::<ActiveUser, _>(state)
+        .await?;
 
     // save claims into extensions
-    request.extensions_mut().insert(claims);
+    request.extensions_mut().insert(active_user);
 
     // verified. good to go
     Ok(next.run(request).await)

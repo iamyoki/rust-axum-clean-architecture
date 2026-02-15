@@ -12,7 +12,7 @@ use axum_extra::{
 use validator::Validate;
 
 use crate::{
-    application::ports::jwt::Claims, domain::user::UserRole, error::AppError,
+    application::auth::active_user::ActiveUser, domain::user::UserRole, error::AppError,
     presentation::http::app_state::AppState,
 };
 
@@ -62,8 +62,8 @@ where
     }
 }
 
-// claims
-impl FromRequestParts<AppState> for Claims {
+// ActiveUser
+impl FromRequestParts<AppState> for ActiveUser {
     type Rejection = AppError;
 
     async fn from_request_parts(
@@ -84,8 +84,8 @@ impl FromRequestParts<AppState> for Claims {
         };
         let token = token.ok_or(AppError::Unauthorized("Missing token"))?;
         let jwt = &state.jwt;
-        let claims = jwt.verify_token(token.as_str())?;
-        Ok(claims)
+        let active_user = jwt.verify_access_token(token)?;
+        Ok(active_user)
     }
 }
 
@@ -99,9 +99,9 @@ impl<const REQUIRED: u8> FromRequestParts<AppState> for RoleGuard<REQUIRED> {
         parts: &mut axum::http::request::Parts,
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        let claims = Claims::from_request_parts(parts, state).await?;
+        let active_user = ActiveUser::from_request_parts(parts, state).await?;
 
-        if (claims.role as u8) < REQUIRED {
+        if (active_user.role as u8) < REQUIRED {
             return Err(AppError::Forbidden("Permission denied"));
         }
 

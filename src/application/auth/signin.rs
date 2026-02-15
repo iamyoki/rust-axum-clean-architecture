@@ -1,35 +1,28 @@
-use std::{
-    sync::Arc,
-    time::{Duration, SystemTime, UNIX_EPOCH},
-};
+use std::sync::Arc;
 
 use derive_new::new;
 use tokio::task::spawn_blocking;
 use tracing::{info, instrument};
 
 use crate::{
-    application::ports::{
-        hashing::Hashing,
-        jwt::{Claims, Jwt},
+    application::{
+        auth::token_service::{TokenService, Tokens},
+        ports::hashing::Hashing,
     },
     domain::ports::user_repository::UserRepository,
     error::{AppError, AppResult},
 };
 
-pub struct SignInResponse {
-    pub token: String,
-}
-
 #[derive(new)]
 pub struct SignInUseCase {
     user_repository: Arc<dyn UserRepository>,
-    jwt: Arc<dyn Jwt>,
     hashing: Arc<dyn Hashing>,
+    token_service: Arc<TokenService>,
 }
 
 impl SignInUseCase {
     #[instrument(name="UserSignInUseCase::execute" skip(self, password))]
-    pub async fn execute(&self, username: &str, password: &str) -> AppResult<SignInResponse> {
+    pub async fn execute(&self, username: &str, password: &str) -> AppResult<Tokens> {
         // check if user exists
         let user = self
             .user_repository
@@ -49,21 +42,8 @@ impl SignInUseCase {
                 reason: e.to_string(),
             })??;
 
-        // generate token
-        let now = SystemTime::now();
-        let ttl = Duration::from_hours(12);
-        let exp = (now + ttl)
-            .duration_since(UNIX_EPOCH)
-            .expect("Exp time should be computed")
-            .as_secs() as usize;
-
-        let claims = Claims {
-            sub: user.id,
-            role: user.role,
-            exp,
-        };
-        let token = self.jwt.generate_token(&claims)?;
-
-        Ok(SignInResponse { token })
+        // generate access + refresh tokens
+        let tokens = self.token_service.sign_tokens(&user)?;
+        Ok(tokens)
     }
 }

@@ -11,10 +11,7 @@ use serde::{Deserialize, Serialize};
 use validator::Validate;
 
 use crate::{
-    application::{
-        auth::{signin::SignInUseCase, signup::SignUpUseCase},
-        ports::jwt::Claims,
-    },
+    application::auth::{active_user::ActiveUser, signin::SignInUseCase, signup::SignUpUseCase},
     error::AppResult,
     presentation::http::{app_state::AppState, extractors::Valid},
 };
@@ -37,6 +34,7 @@ struct SignInDto {
 #[derive(Serialize)]
 struct SignInResponseDto {
     access_token: String,
+    refresh_token: String,
 }
 
 pub fn routes() -> Router<AppState> {
@@ -44,7 +42,7 @@ pub fn routes() -> Router<AppState> {
         .route("/auth/sign-up", post(signup))
         .route("/auth/sign-in", post(signin))
         .route("/auth/sign-out", post(signout))
-        .route("/auth/claims", get(get_claims))
+        .route("/auth/active-user", get(get_active_user))
 }
 
 async fn signup(
@@ -63,23 +61,27 @@ async fn signin(
     jar: CookieJar,
     Valid(payload): Valid<Json<SignInDto>>,
 ) -> AppResult<(CookieJar, Json<SignInResponseDto>)> {
-    let res = signin_usecase
+    let tokens = signin_usecase
         .execute(&payload.username, &payload.password)
         .await?;
 
-    let token = res.token;
-
-    let cookie = Cookie::build(("access_token", token.clone()))
+    let access_cookie = Cookie::build(("access_token", tokens.access_token.clone()))
         .path("/")
         .http_only(true)
         .same_site(axum_extra::extract::cookie::SameSite::Lax)
-        .secure(true)
-        .build();
+        .secure(true);
+
+    let refresh_cookie = Cookie::build(("refresh_token", tokens.refresh_token.clone()))
+        .path("/")
+        .http_only(true)
+        .same_site(axum_extra::extract::cookie::SameSite::Lax)
+        .secure(true);
 
     Ok((
-        jar.add(cookie),
+        jar.add(access_cookie).add(refresh_cookie),
         Json(SignInResponseDto {
-            access_token: token,
+            access_token: tokens.access_token,
+            refresh_token: tokens.refresh_token,
         }),
     ))
 }
@@ -88,8 +90,8 @@ async fn signout(jar: CookieJar) -> AppResult<CookieJar> {
     Ok(jar.remove(Cookie::from("access_token")))
 }
 
-async fn get_claims(claims: Claims) -> AppResult<Json<Claims>> {
-    Ok(Json(claims))
+async fn get_active_user(active_user: ActiveUser) -> AppResult<Json<ActiveUser>> {
+    Ok(Json(active_user))
 }
 
 // async fn create_apikey(_: RoleGuard<{ UserRole::SuperAdmin as u8 }>) -> AppResult<()> {
